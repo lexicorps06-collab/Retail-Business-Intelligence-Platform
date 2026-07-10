@@ -1,0 +1,17 @@
+# Environments
+venv/
+env/
+__pycache__/
+*.pyc
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Databases & Large Files
+*.db
+*.sqlite3
+
+# Ignore raw data files if you download massive CSVs later
+data/raw/*.csv
+data/processed/*.csv
