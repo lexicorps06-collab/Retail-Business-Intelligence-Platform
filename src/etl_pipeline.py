@@ -5,6 +5,10 @@ import pandas as pd
 from datetime import datetime, timedelta
 from sqlalchemy import create_engine
 
+# Fixed so that every run builds exactly the same dataset
+SEED = 42
+START_DATE = datetime(2025, 7, 1)
+
 class RetailETLPipeline:
     def __init__(self, db_path="db/retail_warehouse.db", schema_path="db/schema.sql"):
         self.db_path = db_path
@@ -28,6 +32,7 @@ class RetailETLPipeline:
     def generate_mock_data(self):
         """Generates realistic retail data mirroring the UCI Online Retail dataset."""
         print("[INFO] Step 2: Synthesizing realistic retail records...")
+        random.seed(SEED)
         
         countries = ['United Kingdom', 'France', 'Germany', 'EIRE', 'Spain']
         categories = {
@@ -59,9 +64,9 @@ class RetailETLPipeline:
             })
         products_df = pd.DataFrame(product_pool)
         
-        # 3. Generate 5,000 Invoices (Transactions) spanning the last year
+        # 3. Generate 5,000 Invoices (Transactions) spanning one year
         tx_data = []
-        start_date = datetime.now() - timedelta(days=365)
+        start_date = START_DATE
         
         for i in range(5000): 
             invoice_id = f"{100000 + i}"

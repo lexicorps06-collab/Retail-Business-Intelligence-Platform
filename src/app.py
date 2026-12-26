@@ -35,8 +35,13 @@ conn = get_db_connection()
 # Adjust the SQL query WHERE clause dynamically based on the sidebar selection
 if selected_country == "All Regions":
     where_clause = "WHERE t.quantity > 0"
+    params = []
 else:
-    where_clause = f"WHERE c.country = '{selected_country}' AND t.quantity > 0"
+    where_clause = "WHERE c.country = ? AND t.quantity > 0"
+    params = [selected_country]
+
+# Guest checkouts have no customer record, so customers are LEFT JOINed below.
+# An INNER JOIN would silently drop guest sales from the "All Regions" totals.
 
 # Main Summary KPI Query
 kpi_query = f"""
@@ -46,10 +51,10 @@ SELECT
     ROUND(SUM(t.quantity * p.unit_price), 2) AS gross_sales
 FROM transactions t
 INNER JOIN products p ON t.product_id = p.product_id
-INNER JOIN customers c ON t.customer_id = c.customer_id
+LEFT JOIN customers c ON t.customer_id = c.customer_id
 {where_clause};
 """
-df_kpis = pd.read_sql_query(kpi_query, conn)
+df_kpis = pd.read_sql_query(kpi_query, conn, params=params)
 
 # 6. Display KPI Metric Cards
 col1, col2, col3 = st.columns(3)
@@ -59,6 +64,8 @@ with col2:
     st.metric(label="Total Units Volume Sold", value=f"{df_kpis['total_units_sold'].iloc[0]:,}")
 with col3:
     st.metric(label="Total Gross Revenue Generated", value=f"${df_kpis['gross_sales'].iloc[0]:,.2f}")
+
+st.caption("Guest checkouts have no country, so they count in All Regions but not in any single region.")
 
 st.markdown("---")
 
@@ -74,14 +81,14 @@ SELECT
     ROUND(SUM(t.quantity * p.unit_price), 2) AS [Total Revenue ($)]
 FROM transactions t
 INNER JOIN products p ON t.product_id = p.product_id
-INNER JOIN customers c ON t.customer_id = c.customer_id
+LEFT JOIN customers c ON t.customer_id = c.customer_id
 {where_clause}
 GROUP BY t.product_id, p.description, p.category
 ORDER BY [Total Revenue ($)] DESC
 LIMIT 10;
 """
-df_top_products = pd.read_sql_query(top_products_query, conn)
-st.dataframe(df_top_products, use_container_width=True)
+df_top_products = pd.read_sql_query(top_products_query, conn, params=params)
+st.dataframe(df_top_products)
 
 # 8. Sub-Section: Market Basket Quick-View
 st.markdown("---")
